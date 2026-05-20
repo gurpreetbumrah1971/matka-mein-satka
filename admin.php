@@ -17,7 +17,7 @@ $query = "
     ORDER BY u.id DESC
 ";
 
-$result = $conn->query($query);
+$result = db_query($conn, $query);
 $users = [];
 
 while ($row = $result->fetch_assoc()) {

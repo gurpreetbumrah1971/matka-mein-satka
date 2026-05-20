@@ -9,7 +9,7 @@ if (!isset($_SESSION["user_id"])) {
 
 $user_id = (int) $_SESSION["user_id"];
 
-$userQuery = $conn->prepare("
+$userQuery = db_prepare($conn, "
     SELECT id, name, color, start_time, TIMESTAMPDIFF(SECOND, start_time, NOW()) AS elapsed_seconds
     FROM users
     WHERE id = ?
@@ -35,7 +35,7 @@ if ($game_expired) {
 }
 
 $blockedNumbers = [];
-$blockQuery = $conn->prepare("SELECT number FROM user_blocks WHERE user_id = ? ORDER BY number ASC");
+$blockQuery = db_prepare($conn, "SELECT number FROM user_blocks WHERE user_id = ? ORDER BY number ASC");
 $blockQuery->bind_param("i", $user_id);
 $blockQuery->execute();
 $result = stmt_fetch_all_assoc($blockQuery);

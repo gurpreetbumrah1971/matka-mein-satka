@@ -23,7 +23,7 @@ if ($number === false || $number === null || $number < 120 || $number > 280) {
     exit;
 }
 
-$userQuery = $conn->prepare("
+$userQuery = db_prepare($conn, "
     SELECT start_time, TIMESTAMPDIFF(SECOND, start_time, NOW()) AS elapsed_seconds
     FROM users
     WHERE id = ?
@@ -48,19 +48,19 @@ if ((int) $user["elapsed_seconds"] >= GAME_DURATION_SECONDS) {
     exit;
 }
 
-$checkQuery = $conn->prepare("SELECT id FROM user_blocks WHERE user_id = ? AND number = ?");
+$checkQuery = db_prepare($conn, "SELECT id FROM user_blocks WHERE user_id = ? AND number = ?");
 $checkQuery->bind_param("ii", $user_id, $number);
 $checkQuery->execute();
 $existing = stmt_fetch_all_assoc($checkQuery);
 
 if (count($existing) > 0) {
-    $deleteQuery = $conn->prepare("DELETE FROM user_blocks WHERE user_id = ? AND number = ?");
+    $deleteQuery = db_prepare($conn, "DELETE FROM user_blocks WHERE user_id = ? AND number = ?");
     $deleteQuery->bind_param("ii", $user_id, $number);
     $deleteQuery->execute();
 
     $action = "unblocked";
 } else {
-    $countQuery = $conn->prepare("SELECT COUNT(*) AS total FROM user_blocks WHERE user_id = ?");
+    $countQuery = db_prepare($conn, "SELECT COUNT(*) AS total FROM user_blocks WHERE user_id = ?");
     $countQuery->bind_param("i", $user_id);
     $countQuery->execute();
     $countRow = stmt_fetch_assoc($countQuery);
@@ -74,14 +74,14 @@ if (count($existing) > 0) {
         exit;
     }
 
-    $insertQuery = $conn->prepare("INSERT INTO user_blocks (user_id, number) VALUES (?, ?)");
+    $insertQuery = db_prepare($conn, "INSERT INTO user_blocks (user_id, number) VALUES (?, ?)");
     $insertQuery->bind_param("ii", $user_id, $number);
     $insertQuery->execute();
 
     $action = "blocked";
 }
 
-$countQuery = $conn->prepare("SELECT COUNT(*) AS total FROM user_blocks WHERE user_id = ?");
+$countQuery = db_prepare($conn, "SELECT COUNT(*) AS total FROM user_blocks WHERE user_id = ?");
 $countQuery->bind_param("i", $user_id);
 $countQuery->execute();
 $countRow = stmt_fetch_assoc($countQuery);

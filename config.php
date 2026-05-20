@@ -35,6 +35,35 @@ if (!$conn->set_charset("utf8mb4")) {
 
 define("GAME_DURATION_SECONDS", 2 * 60);
 
+function db_fail($message, $detail = "")
+{
+    http_response_code(500);
+    if ($detail !== "") {
+        error_log($message . ": " . $detail);
+    }
+    die($message . ". Please check the server database setup.");
+}
+
+function db_query(mysqli $conn, $sql)
+{
+    $result = $conn->query($sql);
+    if (!$result) {
+        db_fail("Database query failed", $conn->error);
+    }
+
+    return $result;
+}
+
+function db_prepare(mysqli $conn, $sql)
+{
+    $stmt = $conn->prepare($sql);
+    if (!$stmt) {
+        db_fail("Database query failed", $conn->error . " | SQL: " . preg_replace("/\s+/", " ", trim($sql)));
+    }
+
+    return $stmt;
+}
+
 $schemaQueries = [
     "CREATE TABLE IF NOT EXISTS users (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -57,12 +86,32 @@ $schemaQueries = [
 ];
 
 foreach ($schemaQueries as $schemaQuery) {
-    if (!$conn->query($schemaQuery)) {
-        http_response_code(500);
-        error_log("Database schema error: " . $conn->error);
-        die("Database setup failed. Please check the server database permissions.");
+    db_query($conn, $schemaQuery);
+}
+
+function db_column_exists(mysqli $conn, $table, $column)
+{
+    $table = $conn->real_escape_string($table);
+    $column = $conn->real_escape_string($column);
+    $result = db_query($conn, "SHOW COLUMNS FROM `$table` LIKE '$column'");
+
+    return $result->num_rows > 0;
+}
+
+function db_ensure_column(mysqli $conn, $table, $column, $definition)
+{
+    if (!db_column_exists($conn, $table, $column)) {
+        db_query($conn, "ALTER TABLE `$table` ADD COLUMN `$column` $definition");
     }
 }
+
+db_ensure_column($conn, "users", "name", "VARCHAR(100) NOT NULL");
+db_ensure_column($conn, "users", "color", "VARCHAR(20) NOT NULL");
+db_ensure_column($conn, "users", "start_time", "DATETIME NOT NULL");
+db_ensure_column($conn, "users", "created_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
+db_ensure_column($conn, "user_blocks", "user_id", "INT NOT NULL");
+db_ensure_column($conn, "user_blocks", "number", "INT NOT NULL");
+db_ensure_column($conn, "user_blocks", "created_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
 
 function stmt_fetch_assoc(mysqli_stmt $stmt)
 {

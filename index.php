@@ -37,7 +37,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (in_array($color, $takenColors, true)) {
         $error = "This colour is already taken. Please choose another colour.";
     } else {
-        $stmt = $conn->prepare("INSERT INTO users (name, color, start_time) VALUES (?, ?, NOW())");
+        $stmt = db_prepare($conn, "INSERT INTO users (name, color, start_time) VALUES (?, ?, NOW())");
         $stmt->bind_param("ss", $name, $color);
 
         if (!$stmt->execute()) {

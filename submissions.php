@@ -9,7 +9,7 @@ if (!isset($_SESSION["user_id"])) {
 
 $user_id = (int) $_SESSION["user_id"];
 
-$userQuery = $conn->prepare("SELECT id, name, color, start_time FROM users WHERE id = ?");
+$userQuery = db_prepare($conn, "SELECT id, name, color, start_time FROM users WHERE id = ?");
 $userQuery->bind_param("i", $user_id);
 $userQuery->execute();
 $user = stmt_fetch_assoc($userQuery);
@@ -20,7 +20,7 @@ if (!$user) {
     exit;
 }
 
-$blockQuery = $conn->prepare("SELECT number, created_at FROM user_blocks WHERE user_id = ? ORDER BY number ASC");
+$blockQuery = db_prepare($conn, "SELECT number, created_at FROM user_blocks WHERE user_id = ? ORDER BY number ASC");
 $blockQuery->bind_param("i", $user_id);
 $blockQuery->execute();
 $submissions = stmt_fetch_all_assoc($blockQuery);
